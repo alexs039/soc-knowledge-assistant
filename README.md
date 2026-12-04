@@ -30,6 +30,17 @@ flowchart LR
 
 The multilingual embedding model means a question in French can find an English playbook, and the reverse.
 
+### Contextual chunking
+
+Markdown documents are split **section by section** (never in the middle of a section), and every chunk starts with its document and section title:
+
+```
+[Procédure : escalade d'un incident de sécurité > Délais de prise en charge (SLA)]
+- Criticité HAUTE : prise en charge en 15 minutes, escalade immédiate au N2...
+```
+
+Without this header, a chunk that starts in the middle of a list has no clear topic, so semantic search misses it. This fixed a real bug found during testing: the question "what is the response time for a HIGH incident?" was answered "30 minutes" (a number from another section) instead of "15 minutes".
+
 ## Quick start
 
 ```bash
@@ -100,6 +111,7 @@ app/
   config.py       Settings from environment variables
 data/sample/      Sample SOC documents
 tests/            API and graph tests (offline, no API key needed)
+scripts/          evaluate.py: answer quality check on the running API
 ```
 
 ## Tests
@@ -112,6 +124,23 @@ pytest -q
 ```
 
 GitHub Actions runs the linter, the tests and the Docker build on every push.
+
+## Evaluation
+
+`scripts/evaluate.py` asks reference questions to the running API and checks the answers, including a question that is **not** in the documents (the assistant must refuse instead of inventing):
+
+```bash
+python scripts/evaluate.py --api-key change-me
+```
+
+```
+[PASS] Quel est le délai de prise en charge pour une criticité haute ?
+        expected: ['15']
+...
+Score: <passed>/6
+```
+
+Use it before and after any change (chunk size, prompts, model) to measure the impact instead of guessing.
 
 ## Ideas for next steps
 
