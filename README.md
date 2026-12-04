@@ -17,7 +17,7 @@ flowchart LR
     G -- relevant chunks --> A[generate<br/>answer with citations]
     G -- nothing relevant --> W[rewrite query]
     W --> R
-    G -- still nothing --> F[fallback<br/>"not in the documents"]
+    G -- still nothing --> F[fallback<br/>not in the documents]
     A --> E([Answer + sources])
     F --> E
 ```
