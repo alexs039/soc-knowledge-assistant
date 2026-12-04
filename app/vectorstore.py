@@ -16,6 +16,7 @@ class SearchHit:
     source: str
     index: int
     score: float
+    section: str = ""
 
 
 class VectorStore:
@@ -46,7 +47,7 @@ class VectorStore:
             qm.PointStruct(
                 id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{c.source}#{c.index}")),
                 vector=v,
-                payload={"text": c.text, "source": c.source, "index": c.index},
+                payload={"text": c.text, "source": c.source, "index": c.index, "section": c.section},
             )
             for c, v in zip(chunks, vectors)
         ]
@@ -62,6 +63,7 @@ class VectorStore:
                 source=p.payload["source"],
                 index=p.payload["index"],
                 score=round(p.score, 4),
+                section=p.payload.get("section", ""),
             )
             for p in result.points
         ]

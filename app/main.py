@@ -25,6 +25,7 @@ class AskRequest(BaseModel):
 
 class Source(BaseModel):
     source: str
+    section: str
     chunk: int
     score: float
     excerpt: str
@@ -56,7 +57,9 @@ async def lifespan(app: FastAPI):
     store = VectorStore(settings.qdrant_url, settings.collection_name, embedder)
     llm = app.state.llm if getattr(app.state, "llm", None) else build_llm(settings)
 
-    if settings.ingest_sample_on_startup and store.count() == 0:
+    # Re-index samples at every start: add_chunks replaces the old chunks of a file,
+    # so a change in the chunking logic is applied without duplicates.
+    if settings.ingest_sample_on_startup:
         for path in sorted(Path(settings.sample_dir).glob("*")):
             if path.suffix.lower() in ALLOWED_EXTENSIONS:
                 n = ingest_bytes(store, settings, path.name, path.read_bytes())
@@ -96,7 +99,7 @@ def ask(body: AskRequest, request: Request):
     return AskResponse(
         answer=result["answer"],
         sources=[
-            Source(source=d.source, chunk=d.index, score=d.score, excerpt=d.text[:300])
+            Source(source=d.source, section=d.section, chunk=d.index, score=d.score, excerpt=d.text[:300])
             for d in result.get("relevant", [])
         ],
         steps=result["steps"],
