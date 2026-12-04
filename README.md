@@ -35,7 +35,7 @@ The multilingual embedding model means a question in French can find an English 
 ```bash
 git clone https://github.com/alexs039/soc-knowledge-assistant.git
 cd soc-knowledge-assistant
-cp .env.example .env        # add your AI_API_KEY and choose an API_KEY
+cp .env.example .env        # add your ANTHROPIC_API_KEY and choose an API_KEY
 docker compose up --build
 ```
 
