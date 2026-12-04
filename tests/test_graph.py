@@ -1,6 +1,6 @@
 from app.embeddings import HashEmbedder
 from app.graph import NO_ANSWER, build_graph
-from app.ingest import Chunk, split_text
+from app.ingest import Chunk, load_and_split, split_text
 from app.vectorstore import VectorStore
 from tests.conftest import ScriptedLLM
 
@@ -42,3 +42,18 @@ def test_split_text_respects_size_and_overlap():
     chunks = split_text(text, chunk_size=300, overlap=50)
     assert len(chunks) > 1
     assert all(len(c) <= 300 for c in chunks)
+
+
+def test_markdown_split_by_section_with_header():
+    md = "# Guide\n\n## Delays\nHIGH: 15 minutes.\n\n## Escalation\nEscalate after 30 minutes.\n"
+    chunks = load_and_split("guide.md", md.encode(), 800, 150)
+    assert [c.section for c in chunks] == ["Delays", "Escalation"]
+    assert chunks[0].text.startswith("[Guide > Delays]")
+    assert "30 minutes" not in chunks[0].text  # sections are never mixed
+
+
+def test_llm_not_found_returns_standard_answer():
+    llm = ScriptedLLM(relevant="1", answer="NOT_FOUND")
+    result = build_graph(llm, make_store()).invoke({"question": "SSH brute force IP", "steps": []})
+    assert result["answer"] == NO_ANSWER
+    assert result["relevant"] == []
